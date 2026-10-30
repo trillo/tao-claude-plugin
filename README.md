@@ -54,36 +54,49 @@ independently.
 
 ## Install
 
-Install the plugin (runbooks/skills), then register the `sre` MCP server for your
-observability app — the app rides the OAuth **client id** (`sre-claude-code-<appName>`),
-registered via the CLI so your shell fills in the name:
+Install the plugin (runbooks/skills), then register the `sre` MCP server for your observability app.
+The target app rides the OAuth **client id** (`sre-claude-code-<appName>`, a public identifier — not
+a secret), and the MCP URL is your Trillo AOS deployment + `/api/v2.0/mcp`.
+
+**1. Install the plugin:**
 
 ```bash
 claude plugin marketplace add trillo/sre-claude-plugin
-claude plugin install sre
-
-export SRE_APP_NAME="Neoclouds_Observability"                 # your app's name
-export SRE_MCP_URL="https://aos.trillo.ai/api/v2.0/mcp"       # or your deployment's URL
-claude mcp add --transport http \
-  --client-id "sre-claude-code-$SRE_APP_NAME" \
-  --callback-port 8090 \
-  sre "$SRE_MCP_URL"
 ```
 
-Then authenticate: `/mcp` → **sre** → authenticate.
+```bash
+claude plugin install sre
+```
 
-**Why the CLI and not the plugin's `.mcp.json`:** Claude Code does not expand
-`${VAR}` inside the `oauth` block of `.mcp.json`, so the target app can't be set by
-an env var there. Registering via the CLI lets your shell expand it into a literal
-client id (a public identifier, not a secret). See the
+**2. Connect it to your app** — replace `<appName>` with your Trillo Observability app's name and
+`<your-aos-host>` with your deployment, then paste the whole (single-line) command. `--scope user`
+makes `sre` available in **every** project you code in (drop it for current-project-only):
+
+```bash
+claude mcp add --scope user --transport http --client-id "sre-claude-code-<appName>" --callback-port 8090 sre "https://<your-aos-host>/api/v2.0/mcp"
+```
+
+**3. Start Claude Code** (the previous commands only edit config — this opens a session; run it in the same folder):
+
+```bash
+claude
+```
+
+**4. Authenticate:** inside the Claude Code session (not the shell), run `/mcp` → **sre** → **authenticate**. A browser opens to sign in, then redirects back; `/mcp` should then show **sre** connected.
+
+**Why the CLI and not the plugin's `.mcp.json`:** Claude Code does not expand variables inside the
+`oauth` block of `.mcp.json`, so the target app can't be parameterized there. Registering via the
+CLI lets you put the app directly into the client id (a public identifier, not a secret). See the
 [User Guide](docs/user-guide.md) §4.
 
 ## Configuration
 
-- `SRE_APP_NAME` — the Trillo Observability app to inspect; forms the client id
-  `sre-claude-code-$SRE_APP_NAME` (app names differ per customer/version).
-- `SRE_MCP_URL` — the Trillo AOS MCP endpoint (e.g. `https://aos.trillo.ai/api/v2.0/mcp`,
-  or your dev / self-hosted URL).
+Two values go directly into the `claude mcp add` command (step 2 above) — no env vars to set:
+
+- **app name** — your Trillo Observability app's name, in the client id `sre-claude-code-<appName>`
+  (app names differ per customer/version). It selects which app AOS authenticates you against.
+- **MCP URL** — your Trillo AOS deployment + `/api/v2.0/mcp`
+  (e.g. `https://aos.trillo.ai/api/v2.0/mcp`, or your dev / self-hosted host).
 
 ## Status
 
